@@ -1,0 +1,21 @@
+[server]
+# Upload cap in MB. Keep in step with insightflow/config.py (max_upload_mb).
+maxUploadSize = 10
+headless = true
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Navigation is defined in app.py with st.navigation.
+showSidebarNavigation = true
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6FA"
+textColor = "#1F2937"
+font = "sans serif"

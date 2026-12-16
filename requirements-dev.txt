@@ -1,0 +1,4 @@
+# Development and CI dependencies. Not installed on Streamlit Community Cloud.
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0

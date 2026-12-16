@@ -221,3 +221,31 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# InsightFlow AI: secrets and private data must never be committed
+# ---------------------------------------------------------------------------
+# Streamlit secrets (real keys live only in Streamlit Cloud > App settings > Secrets)
+.streamlit/secrets.toml
+**/secrets.toml
+!.streamlit/secrets.toml.example
+# Any local environment or key files
+.env.*
+!.env.example
+*.pem
+*.key
+service_account*.json
+supabase/.temp/
+supabase/.branches/
+# User or private datasets: only the synthetic demo files in data/samples/ are tracked
+data/*
+!data/samples/
+data/samples/*
+!data/samples/README.md
+!data/samples/generate_samples.py
+!data/samples/*.csv
+!data/samples/*.xlsx
+uploads/
+exports/
+*.local.csv
+*.local.xlsx
