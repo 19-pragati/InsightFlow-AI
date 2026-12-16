@@ -33,3 +33,8 @@ alter default privileges in schema public grant all on tables to anon, authentic
 
 -- A user who existed before the migration (exercises the backfill).
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a', 'early@example.test');
+
+-- Supabase creates this event-trigger function with new projects (automatic RLS on new tables).
+-- Stubbed here so migrations that adjust its privileges apply locally as they do on Supabase.
+create function public.rls_auto_enable() returns event_trigger language plpgsql security definer
+  set search_path = 'pg_catalog' as $$ begin end; $$;
