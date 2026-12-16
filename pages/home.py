@@ -34,7 +34,7 @@ with left, st.container(border=True):
                 "5 Accounts and saving (Supabase)", "6 Insights and Ask Your Data",
                 "7 Retail and HR templates", "8 Reports", "9 Hardening and launch",
             ],
-            "Status": ["Done"] + ["Not started"] * 9,
+            "Status": ["Done", "Done"] + ["Not started"] * 8,
         }
     )
 
