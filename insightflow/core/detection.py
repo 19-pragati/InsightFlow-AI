@@ -99,14 +99,14 @@ def detect_date_order(values: pd.Series, preferred: str = "DD/MM/YYYY",
     best: tuple[float, str] | None = None
     for fmt in UNAMBIGUOUS_FORMATS:
         ratio = _parse_ratio(text, fmt)
-        if ratio >= threshold and (best is None or ratio > best[0]):
+        if ratio > 0 and ratio >= threshold and (best is None or ratio > best[0]):
             best = (ratio, fmt)
     if best:
         return {"format": best[1], "ratio": best[0], "ambiguous": False, "order": "year_first"}
 
     day = max(((_parse_ratio(text, f), f) for f in DAY_FIRST_FORMATS), default=(0.0, ""))
     month = max(((_parse_ratio(text, f), f) for f in MONTH_FIRST_FORMATS), default=(0.0, ""))
-    if max(day[0], month[0]) < threshold:
+    if max(day[0], month[0]) < threshold or max(day[0], month[0]) == 0:
         return None
     if day[0] >= threshold and month[0] >= threshold:
         prefer_day = PREFERRED_ORDER.get(preferred, "day_first") == "day_first"

@@ -49,6 +49,8 @@ def clear_user_data(state: MutableMapping[str, Any]) -> None:
 
 def push_question(state: MutableMapping[str, Any], entry: Any) -> None:
     """Keep the most recent questions of this session, newest last."""
-    history = state.setdefault(QA_HISTORY, [])
+    if QA_HISTORY not in state:
+        state[QA_HISTORY] = []
+    history = state[QA_HISTORY]
     history.append(entry)
     del history[:-QA_HISTORY_LIMIT]

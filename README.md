@@ -1,10 +1,11 @@
 # InsightFlow-AI
 An intelligent multi-domain business analytics and decision support platform that transforms raw business data into actionable insights, interactive dashboards and automated reports using Python, Streamlit and Supabase.
 
-> **Status: milestones 0 to 3 complete.** Project skeleton, synthetic demo data and the analytics
-> engine (ingestion, type detection, profiling, validation, cleaning, the shared `run_query`
-> calculation path, formatting and chart recommendations) are built and tested. The engine is
-> wired into the UI in milestone 4; until then pages are marked *Not built yet*.
+> **Status: milestones 0 to 4 complete.** Working now: landing page, dataset upload (CSV/XLSX with
+> worksheet selection) and sample datasets, Prepare (profile, column types and meanings, data quality,
+> cleaning with previews), Explore, an automatic dashboard for any dataset, and the Analysis Builder.
+> Datasets live in the browser session until accounts arrive in milestone 5. Ask Your Data, Reports,
+> Sign in and Settings are marked *Not built yet*.
 
 ## Stack
 
@@ -22,7 +23,8 @@ insightflow/
   nlq/                  Ask Your Data: deterministic question parser (no eval/exec/SQL)
   templates/            Configuration-driven industry templates
   services/             Supabase client per session, auth, table access, storage
-  ui/                   Shared Streamlit components and session-state helpers
+  workspace.py          Per-session datasets: load, confirm meanings, cleaning recipe, working data
+  ui/                   Design system (theme.py), shared components and session-state helpers
 data/samples/           Synthetic demo datasets only
 supabase/migrations/    Versioned SQL (schema, RLS, private storage)
 tests/                  Pytest suite (unit, structure, security, app smoke, database RLS)
@@ -40,6 +42,11 @@ Without secrets the app runs in local mode. To enable Supabase, copy
 `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` (git-ignored) and fill in the
 project URL and **publishable** key. The app refuses secret/service-role keys, because it
 relies on Row Level Security.
+
+## Try it
+
+Open the app, click **Try the sample data** on the home page, then explore Dashboard, Prepare,
+Explore and Analysis Builder. Every number shows how it was calculated.
 
 ## Tests
 

@@ -24,15 +24,29 @@ def run_app(secrets=None, page=None):
 def test_home_renders_in_local_mode():
     at = run_app()
     assert not at.exception
-    assert at.title[0].value == "InsightFlow AI"
+    assert any("Turn any spreadsheet into answers" in m.value for m in at.markdown)
     assert any("local mode" in w.value for w in at.warning)
 
 
-@pytest.mark.parametrize("page", [p for p in PAGES if p != "pages/home.py"])
-def test_every_page_renders_and_unbuilt_pages_say_so(page):
+UNBUILT = {"pages/ask_your_data.py", "pages/reports.py", "pages/sign_in.py", "pages/settings.py"}
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_renders(page):
     at = run_app(page=page)
     assert not at.exception, page
+
+
+@pytest.mark.parametrize("page", sorted(UNBUILT))
+def test_unbuilt_pages_say_so(page):
+    at = run_app(page=page)
     assert any("Not built yet" in m.value for m in at.markdown), page
+
+
+@pytest.mark.parametrize("page", sorted(set(PAGES) - UNBUILT - {"pages/home.py", "pages/datasets.py"}))
+def test_built_pages_are_not_marked_unbuilt(page):
+    at = run_app(page=page)
+    assert not any("Not built yet" in m.value for m in at.markdown), page
 
 
 def test_service_role_key_is_refused_in_the_ui():

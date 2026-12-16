@@ -21,7 +21,7 @@ from insightflow.models import ChartSpec, ColumnMeta, QueryResult
 PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 SEQUENTIAL = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
 TEXT, TEXT_MUTED, GRID, AXIS = "#1F2937", "#6B7280", "#EEF0F4", "#D9DDE5"
-FONT = "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+FONT = "'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 MAX_SERIES = 8
 CHANGE_ROWS = ("Change", "Change (%)")
 
@@ -112,7 +112,45 @@ def _hover_values(series: pd.Series, kind: str, currency: str) -> list[str]:
     return [format_value(v, kind, currency) for v in series]
 
 
+def nice_ticks(low: float, high: float, count: int = 5) -> list[float]:
+    """Evenly spaced round tick values covering [low, high]."""
+    import math
+
+    if not math.isfinite(low) or not math.isfinite(high):
+        return []
+    if high == low:
+        high = low + (abs(low) or 1)
+    raw = (high - low) / count
+    magnitude = 10 ** math.floor(math.log10(raw))
+    step = next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw)
+    start = math.floor(low / step) * step
+    ticks, value = [], start
+    while value <= high + step * 0.5 and len(ticks) < 50:
+        ticks.append(round(value, 10))
+        value += step
+    return ticks
+
+
+def _axis_values(fig: go.Figure, axis: str) -> list[float]:
+    letter = "y" if axis.startswith("y") else "x"
+    values: list[float] = []
+    for trace in fig.data:
+        data = getattr(trace, letter, None)
+        if data is not None:
+            values.extend(float(v) for v in data if v is not None and not pd.isna(v))
+    return values
+
+
 def _axis_format(fig: go.Figure, kind: str, currency: str, axis: str = "yaxis") -> None:
+    if kind == "currency" and currency == "INR":
+        values = _axis_values(fig, axis)
+        if values:
+            lines = any(trace.type == "scatter" for trace in fig.data)
+            low = min(values) if lines else min(0.0, min(values))
+            ticks = nice_ticks(low, max(values))
+            fig.update_layout({axis: dict(tickvals=ticks, ticktext=[format_value(t, "currency", "INR", compact=True)
+                                                                     for t in ticks])})
+        return
     if kind == "currency":
         fig.update_layout({axis: dict(tickprefix=CURRENCY_SYMBOLS.get(currency, ""), tickformat="~s")})
     elif kind == "percentage":
@@ -178,7 +216,15 @@ def build_figure(result: QueryResult, chart: ChartSpec, columns: list[ColumnMeta
                                 fill="tozeroy" if chart.kind == "area" else None,
                                 fillcolor="rgba(37,125,224,0.12)" if chart.kind == "area" else None, **common)
         fig.update_layout(showlegend=chart.color is not None, hovermode="x unified" if chart.kind != "bar" else "closest")
-        fig.update_xaxes(tickformat="%b %Y" if result.spec.time_grain in ("month", "quarter") else None)
+        periods = sorted(data["period"].dropna().unique())
+        if 0 < len(periods) <= 14:  # one tick per period: no repeated or half-period labels
+            grain = result.spec.time_grain
+            label = (lambda v: f"Q{(pd.Timestamp(v).month - 1) // 3 + 1} {pd.Timestamp(v).year}") if grain == "quarter" else \
+                (lambda v: pd.Timestamp(v).strftime("%b %Y")) if grain == "month" else \
+                (lambda v: str(pd.Timestamp(v).year)) if grain == "year" else (lambda v: format_date(v, date_format))
+            fig.update_xaxes(tickvals=periods, ticktext=[label(v) for v in periods])
+        elif result.spec.time_grain in ("month", "quarter"):
+            fig.update_xaxes(tickformat="%b %Y")
         if len(x_text) == 0:
             notes.append("No data in this range.")
         _axis_format(fig, kind, currency)
@@ -229,8 +275,11 @@ def build_figure(result: QueryResult, chart: ChartSpec, columns: list[ColumnMeta
                     text=[format_value(v, kind, currency, compact=True) for v in order[measure]],
                     textposition="outside", cliponaxis=False, textfont=dict(color=TEXT_MUTED, size=12))
         fig.update_layout(height=max(height, 28 * len(order) + 80))
+        peak = float(order[measure].max()) if len(order) else 0.0
+        if peak > 0 and float(order[measure].min()) >= 0:
+            fig.update_xaxes(range=[0, peak * 1.22])  # headroom for the value labels
         fig.update_xaxes(showgrid=True, gridcolor=GRID, showticklabels=False)
-        fig.update_yaxes(gridcolor="rgba(0,0,0,0)", title=None, automargin=True)
+        fig.update_yaxes(gridcolor="rgba(0,0,0,0)", title=None, automargin=True, ticklabelstandoff=8)
     else:
         fig.add_bar(x=categories, y=data[measure], marker_color=PALETTE[0], customdata=hover, name=measure,
                     hovertemplate="%{x}<br><b>%{customdata}</b><extra></extra>")

@@ -8,14 +8,30 @@ enableXsrfProtection = true
 gatherUsageStats = false
 
 [client]
-# Navigation is defined in app.py with st.navigation.
-showSidebarNavigation = true
 toolbarMode = "minimal"
 
+# InsightFlow AI design tokens. Custom CSS (insightflow/ui/theme.py) only styles our own
+# HTML components; everything else comes from these native theme settings.
 [theme]
 base = "light"
-primaryColor = "#2563EB"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6FA"
-textColor = "#1F2937"
-font = "sans serif"
+primaryColor = "#1E5AD6"
+backgroundColor = "#F5F7FB"
+secondaryBackgroundColor = "#EEF1F7"
+textColor = "#172033"
+linkColor = "#1E5AD6"
+borderColor = "#E2E6EE"
+showWidgetBorder = true
+baseRadius = "8px"
+baseFontSize = 15
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap, sans-serif"
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+headingFontSizes = ["2rem", "1.4rem", "1.15rem", "1rem", "0.95rem", "0.9rem"]
+dataframeHeaderBackgroundColor = "#F5F7FB"
+chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
+[theme.sidebar]
+backgroundColor = "#172033"
+secondaryBackgroundColor = "#222D45"
+textColor = "#E6EAF2"
+primaryColor = "#7FA8FF"
+borderColor = "#2C3852"

@@ -1,24 +1,29 @@
 """InsightFlow AI: Streamlit entry point.
 
-Run locally with ``streamlit run app.py``. Sets page config, loads configuration and
-secrets safely, initialises per-session state and defines the navigation.
+Run locally with ``streamlit run app.py``. Sets page config and theme, loads configuration
+and secrets safely, initialises per-session state and defines the navigation.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
+from insightflow import workspace
 from insightflow.config import ConfigError, load_config
 from insightflow.services.supabase_client import SupabaseConfigError, read_supabase_settings
 from insightflow.ui import state
+from insightflow.ui.theme import apply_theme, sidebar_dataset
+
+ROOT = Path(__file__).resolve().parent
 
 st.set_page_config(
     page_title="InsightFlow AI",
-    page_icon=":material/insights:",
+    page_icon=str(ROOT / "assets" / "icon.svg"),
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",  # expanded on desktop, collapsed on phones
 )
 
 
@@ -47,6 +52,9 @@ except SupabaseConfigError as exc:
     st.session_state["supabase_settings"] = None
     st.session_state["supabase_error"] = str(exc)
 
+apply_theme()
+st.logo(str(ROOT / "assets" / "logo.svg"), icon_image=str(ROOT / "assets" / "icon.svg"), size="large")
+
 if config_error:
     st.error(f"Invalid [app] settings in secrets, defaults are used instead: {config_error}")
 
@@ -73,4 +81,13 @@ pages = {
     ],
 }
 
-st.navigation(pages).run()
+navigation = st.navigation(pages, position="sidebar")
+
+active = workspace.active(st.session_state)
+if active is not None:
+    frame, cols = workspace.working(active)
+    sidebar_dataset(active.name, f"{len(frame):,} rows, {len(cols)} columns")
+else:
+    sidebar_dataset(None, None)
+
+navigation.run()
