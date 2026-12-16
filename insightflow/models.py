@@ -57,6 +57,33 @@ class ColumnMeta:
             raise ValueError("a confirmed column must have a role")
 
 
+@dataclass(frozen=True)
+class Role:
+    """A semantic meaning a column can have, e.g. ``monetary_amount`` or ``customer_id``.
+
+    ``synonyms`` are matched against column-name tokens; ``types`` lists the detected types
+    the role accepts. ``multiple`` allows several columns to share the role (e.g. category).
+    """
+
+    id: str
+    label: str
+    synonyms: tuple[str, ...]
+    types: tuple[str, ...]
+    multiple: bool = False
+
+    def __post_init__(self) -> None:
+        for t in self.types:
+            _require(t, DETECTED_TYPES, "role type")
+
+
+@dataclass
+class RoleSuggestion:
+    column: str
+    role: str
+    confidence: float
+    reason: str
+
+
 @dataclass
 class CleaningStep:
     operation: str

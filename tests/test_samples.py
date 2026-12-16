@@ -61,6 +61,7 @@ def test_hr_workbook_shape_and_issues():
     sheets = pd.read_excel(SAMPLES / "hr_attendance.xlsx", sheet_name=None)
     emp, att = sheets["Employees"], sheets["Attendance"]
     assert len(emp) == 150 and emp["employee_id"].is_unique
+    assert len(att) == 6158 and att.duplicated().sum() == 18
     assert emp["department"].nunique() == 6
     assert emp["exit_date"].notna().sum() > 0
     assert set(att["employee_id"]) <= set(emp["employee_id"])

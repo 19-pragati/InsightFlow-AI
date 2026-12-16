@@ -1,9 +1,10 @@
 # InsightFlow-AI
 An intelligent multi-domain business analytics and decision support platform that transforms raw business data into actionable insights, interactive dashboards and automated reports using Python, Streamlit and Supabase.
 
-> **Status: milestone 0 (project skeleton).** The app starts and shows its build status and
-> configuration. Analytics pages are listed in the navigation but marked *Not built yet*
-> until their milestone is complete.
+> **Status: milestones 0 to 2 complete.** Project skeleton, synthetic demo data and the first half
+> of the analytics engine (ingestion, type detection, profiling, validation, cleaning) are built
+> and tested. The engine is not wired into the UI yet: pages are marked *Not built yet* until
+> milestone 4.
 
 ## Stack
 

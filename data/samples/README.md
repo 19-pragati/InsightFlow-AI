@@ -10,6 +10,6 @@ test fails if the committed files drift from the generator).
 | File | Rows | What it demonstrates | Deliberate quality issues |
 | --- | --- | --- | --- |
 | `retail_orders.csv` | 4,848 | 12 months of orders (Dec 2025 to Nov 2026), ~750 customers, 6 categories, 5 cities; DD/MM/YYYY dates, `%` discounts, `₹` shipping fees | 48 duplicate rows, missing cities and quantities, lower-case categories, trailing spaces |
-| `hr_attendance.xlsx` | 150 + 6,291 | Two worksheets: `Employees` (6 departments, salaries, hires and exits) and `Attendance` (weekdays, Oct to Nov 2026) | 18 duplicate attendance rows, missing hours |
+| `hr_attendance.xlsx` | 150 + 6,158 | Two worksheets: `Employees` (6 departments, salaries, hires and exits) and `Attendance` (weekdays, Oct to Nov 2026) | 18 duplicate attendance rows, missing hours |
 | `healthcare_visits.csv` | 4,020 | Appointments for up to 1,200 patients, 20 doctors, 6 departments; statuses incl. no-show | 20 duplicate rows, missing visit types; wait time blank when not completed |
 | `generic_survey.csv` | 1,000 | Non-industry data: region, age band, channel, 1 to 5 satisfaction, 0 to 10 recommend, free-text comment | Missing age bands and comments |
