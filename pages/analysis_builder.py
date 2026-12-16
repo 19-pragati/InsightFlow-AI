@@ -12,6 +12,8 @@ from insightflow import workspace
 from insightflow.models import Filter, Metric, QuerySpec
 from insightflow.core.dashboard import default_agg, pick_measures
 from insightflow.core.query import metric_label
+from insightflow.services import repository
+from insightflow.ui import account
 from insightflow.ui.components import date_scope_controls, require_dataset, result_panel, safe_query
 from insightflow.ui.theme import empty_state
 
@@ -178,6 +180,7 @@ with controls:
                 else:
                     st.caption("This dataset has no category columns to compare.")
 
+spec = result = None
 with output:
     with st.container(border=True, key="card-ab-result"):
         try:
@@ -200,5 +203,52 @@ with output:
                         "remove a filter.")
         else:
             result_panel(result, cols, key=f"{key}-result", height=420)
-    st.caption("Saving analyses to your workspace arrives with accounts in milestone 5. "
-               "Use Download CSV in View data to keep a result for now.")
+    if spec is not None and result is not None and result.rows_used:
+        if account.can_save() and dataset.saved:
+            with st.container(border=True, key="card-ab-save"):
+                s1, s2 = st.columns([3, 1], vertical_alignment="bottom")
+                analysis_name = s1.text_input("Analysis name", value=result.measures[0] if result.measures else "Analysis",
+                                              max_chars=200, key=f"{key}-save-name")
+                if s2.button("Save analysis", icon=":material/bookmark_add:", width="stretch", key=f"{key}-save"):
+                    try:
+                        repository.save_analysis(account.client(), dataset_id=dataset.id,
+                                                 workspace_id=account.current_workspace()["id"], name=analysis_name,
+                                                 source="builder", query_spec=spec.to_dict())
+                        st.session_state[f"{key}-flash"] = f"Saved “{analysis_name.strip()}”."
+                        st.rerun()
+                    except repository.RepositoryError as exc:
+                        st.error(str(exc))
+        elif account.can_save():
+            st.caption("Save this dataset to your workspace (Datasets page) to keep analyses.")
+        else:
+            st.caption("Sign in with accounts enabled to save analyses. Use Download CSV in View data to keep a result.")
+
+if account.can_save() and dataset.saved:
+    st.write("")
+    st.subheader("Saved analyses")
+    if flash := st.session_state.pop(f"{key}-flash", None):
+        st.success(flash, icon=":material/check_circle:")
+    try:
+        saved_items = repository.list_analyses(account.client(), dataset.id)
+    except repository.RepositoryError as exc:
+        saved_items = []
+        st.error(str(exc))
+    if not saved_items:
+        st.caption("Analyses you save for this dataset appear here.")
+    for item in saved_items:
+        with st.expander(item["name"]):
+            try:
+                saved_spec = QuerySpec.from_dict(item["query_spec"])
+            except (TypeError, ValueError):
+                st.warning("This analysis was saved with settings that are no longer valid.")
+                saved_spec = None
+            saved_result = safe_query(frame, saved_spec, cols) if saved_spec else None
+            if saved_result is not None:
+                result_panel(saved_result, cols, key=f"saved-{item['id']}", height=340)
+            if st.button("Delete analysis", key=f"del-an-{item['id']}", icon=":material/delete:"):
+                try:
+                    repository.delete_analysis(account.client(), item["id"])
+                    st.session_state[f"{key}-flash"] = f"Deleted “{item['name']}”."
+                    st.rerun()
+                except repository.RepositoryError as exc:
+                    st.error(str(exc))

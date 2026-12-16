@@ -153,11 +153,13 @@ def date_scope_controls(frame: pd.DataFrame, columns: list[ColumnMeta], date_col
             scope["date_range"] = (picked[0], picked[1])
     elif period:
         with mid:
-            ref_label = st.segmented_control("Measure from", list(REFERENCE_OPTIONS), default="Latest date in data",
+            default_mode = st.session_state.get("default_reference_mode") or config().default_reference_mode
+            default_label = next((k for k, v in REFERENCE_OPTIONS.items() if v == default_mode), "Latest date in data")
+            ref_label = st.segmented_control("Measure from", list(REFERENCE_OPTIONS), default=default_label,
                                              key=f"{key}-ref", help="Relative periods such as 'Last month' are "
                                              "counted back from the latest date in the dataset (default) or from today.")
         scope["relative_period"] = period
-        scope["reference_mode"] = REFERENCE_OPTIONS.get(ref_label or "Latest date in data", "latest_in_data")
+        scope["reference_mode"] = REFERENCE_OPTIONS.get(ref_label or default_label, "latest_in_data")
     return scope
 
 

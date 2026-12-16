@@ -40,9 +40,13 @@ def init_state(state: MutableMapping[str, Any]) -> None:
             state[key] = default.copy() if isinstance(default, (dict, list)) else default
 
 
+DATASETS = "datasets"
+DISPLAY_KEYS = ("display_currency", "display_date_format", "default_reference_mode", "workspace_name")
+
+
 def clear_user_data(state: MutableMapping[str, Any]) -> None:
     """Forget everything tied to the signed-in user (used on sign-out and session expiry)."""
-    for key in (SB_CLIENT, *_DEFAULTS):
+    for key in (SB_CLIENT, DATASETS, *DISPLAY_KEYS, *_DEFAULTS):
         state.pop(key, None)
     init_state(state)
 

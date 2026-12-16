@@ -12,6 +12,7 @@ from insightflow.core.cleaning import CASTABLE, CleaningError, apply_recipe, pre
 from insightflow.core.detection import GENERIC_ROLES
 from insightflow.core.formatting import format_date, format_number
 from insightflow.models import DETECTED_TYPES, CleaningStep
+from insightflow.ui import account
 from insightflow.ui.components import date_format, require_dataset, today
 from insightflow.ui.theme import empty_state, kpi_card, pill
 
@@ -32,6 +33,7 @@ dataset = require_dataset("Prepare", "Check what InsightFlow detected, confirm w
 if dataset is None:
     st.stop()
 
+account.show_sync_error()
 frame, cols = workspace.working(dataset)
 stats = workspace.profile(dataset)
 overview_tab, columns_tab, quality_tab, clean_tab = st.tabs(["Overview", "Columns", "Data quality", "Clean"])
@@ -109,6 +111,7 @@ with columns_tab:
                                 (f"; {lost:,} values could not be converted and are treated as missing" if lost else ""))
             role = role_by_label.get(row["Meaning"]) if row["Meaning"] else None
             workspace.set_role(dataset, meta.name, role, bool(row["Confirmed"]) and role is not None)
+        account.sync_columns(dataset)
         st.session_state["prepare_flash"] = "Saved. " + " ".join(messages)
         st.session_state.pop(f"col-editor-{dataset.id}", None)  # drop stale editor deltas
         st.rerun()
@@ -126,6 +129,7 @@ with columns_tab:
                              key=f"order-{dataset.id}-{meta.name}", label_visibility="collapsed")
             if st.button("Confirm order", key=f"confirm-order-{meta.name}"):
                 workspace.set_date_order(dataset, meta.name, "day_first" if order.startswith("Day") else "month_first")
+                account.sync_columns(dataset)
                 st.session_state["prepare_flash"] = f"Date order for {meta.label} confirmed."
                 st.rerun()
 
@@ -273,6 +277,7 @@ with clean_tab:
                 if apply_col.button("Apply step", type="primary", width="stretch", icon=":material/check:"):
                     try:
                         workspace.add_step(dataset, pending["step"])
+                        account.sync_steps(dataset)
                         st.session_state[PREVIEW_KEY] = None
                         st.session_state["clean_flash"] = f"Applied: {summary.description}."
                         st.rerun()
@@ -298,8 +303,11 @@ with clean_tab:
                 if mid.button("Off" if step.is_active else "On", key=f"toggle-{i}", width="stretch",
                               help="Switch this step off or on without deleting it"):
                     workspace.toggle_step(dataset, i)
+                    account.sync_steps(dataset)
                     st.rerun()
                 if right.button("Delete", key=f"del-{i}", width="stretch"):
                     workspace.remove_step(dataset, i)
+                    account.sync_steps(dataset)
                     st.rerun()
-            st.caption(f"Working data: {len(frame):,} rows. Original file: {dataset.rows:,} rows, unchanged.")
+            st.caption(f"Working data: {len(frame):,} rows. Original file: {dataset.rows:,} rows, unchanged."
+                       + (" Steps are saved to your workspace." if dataset.saved else ""))

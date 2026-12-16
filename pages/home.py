@@ -7,7 +7,7 @@ from insightflow.core.charts import build_figure, recommend_chart
 from insightflow.core.formatting import format_compact, format_number
 from insightflow.core.query import run_query
 from insightflow.models import Metric, QuerySpec
-from insightflow.ui import state
+from insightflow.ui import account, state
 from insightflow.ui.theme import kpi_card, pill
 
 
@@ -41,13 +41,20 @@ with left:
         unsafe_allow_html=True,
     )
     b1, b2 = st.columns(2)
-    with b1:
-        if st.button("Try the sample data", type="primary", icon=":material/play_arrow:", width="stretch"):
-            open_sample()
-            st.switch_page("pages/dashboard.py")
-    with b2:
-        if st.button("Upload your own file", icon=":material/upload_file:", width="stretch"):
-            st.switch_page("pages/datasets.py")
+    if account.enabled() and not account.signed_in():
+        with b1:
+            if st.button("Sign in or create an account", type="primary", icon=":material/login:", width="stretch"):
+                st.switch_page("pages/sign_in.py")
+        with b2:
+            st.caption("Your datasets are stored in a private workspace that only you can open.")
+    else:
+        with b1:
+            if st.button("Try the sample data", type="primary", icon=":material/play_arrow:", width="stretch"):
+                open_sample()
+                st.switch_page("pages/dashboard.py")
+        with b2:
+            if st.button("Upload your own file", icon=":material/upload_file:", width="stretch"):
+                st.switch_page("pages/datasets.py")
     st.caption("Every number shows how it was calculated, which rows it used and the date range it covers.")
 
 with right:
@@ -94,24 +101,25 @@ with c1:
         "- Data quality checks with cleaning previews\n"
         "- A dashboard that adapts to any dataset\n"
         "- Analysis Builder with filters, groups, trends and comparisons\n"
-        "- Relative dates from the latest date in your data or from today"
+        "- Relative dates from the latest date in your data or from today\n"
+        "- Accounts with a private workspace, saved datasets and saved analyses"
     )
 with c2:
     st.subheader("Coming next")
     st.markdown(
-        "- Accounts, private workspaces and saved datasets\n"
         "- Ask Your Data: questions in plain English\n"
         "- Automatic insights\n"
         "- Retail and HR templates with industry KPIs\n"
         "- Excel and HTML reports"
     )
-    st.caption("Until accounts arrive, datasets you open stay in this browser session only.")
+    if not account.enabled():
+        st.caption("This copy runs in local mode: datasets stay in this browser session.")
 
 with st.expander("Build status and configuration"):
     config = st.session_state[state.APP_CONFIG]
     settings = st.session_state.get("supabase_settings")
     supabase_error = st.session_state.get("supabase_error")
-    st.markdown(f"Version {__version__}. Milestones 0 to 4 are complete; 5 to 9 are not started.")
+    st.markdown(f"Version {__version__}. Milestones 0 to 5 are complete; 6 to 9 are not started.")
     st.markdown(
         f"Upload limits: {config.max_upload_mb} MB, {config.max_rows:,} rows, {config.max_columns} columns. "
         f"Default currency {config.default_currency}, date format {config.default_date_format}, relative dates "
@@ -122,5 +130,4 @@ with st.expander("Build status and configuration"):
     elif settings is None:
         st.warning("Supabase is not configured: running in local mode. Add [supabase] secrets to enable accounts.")
     else:
-        st.success(f"Secrets found for project `{settings.project_ref}`. "
-                   "The connection has not been tested yet (milestone 5).")
+        st.success(f"Accounts enabled with Supabase project `{settings.project_ref}`.")

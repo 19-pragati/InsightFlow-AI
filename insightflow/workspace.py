@@ -61,6 +61,8 @@ class SessionDataset:
     steps: list[CleaningStep] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     loaded_at: datetime = field(default_factory=datetime.now)
+    content: bytes = field(default=b"", repr=False)   # original file bytes, needed to save it later
+    saved: bool = False                                  # True once stored in the user's workspace
     _cache: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
@@ -89,8 +91,9 @@ def load_bytes(content: bytes, filename: str, sheet: str | None = None, *, sourc
     if loaded.sheet_name and loaded.file_type == "xlsx":
         base = f"{base} ({loaded.sheet_name})"
     return SessionDataset(
-        id=uuid.uuid4().hex[:12], name=base, source=source, filename=filename, file_type=loaded.file_type,
+        id=str(uuid.uuid4()), name=base, source=source, filename=filename, file_type=loaded.file_type,
         sheet=loaded.sheet_name, size_bytes=loaded.size_bytes, raw=loaded.data, columns=columns, notes=loaded.notes,
+        content=content,
     )
 
 
@@ -252,15 +255,15 @@ def add_step(dataset: SessionDataset, step: CleaningStep) -> Any:
 
 def remove_step(dataset: SessionDataset, index: int) -> None:
     del dataset.steps[index]
-    _check_recipe(dataset, index)
+    repair_recipe(dataset)
 
 
 def toggle_step(dataset: SessionDataset, index: int) -> None:
     dataset.steps[index].is_active = not dataset.steps[index].is_active
-    _check_recipe(dataset, index)
+    repair_recipe(dataset)
 
 
-def _check_recipe(dataset: SessionDataset, index: int) -> None:
+def repair_recipe(dataset: SessionDataset) -> None:
     """Later steps may depend on an earlier one (e.g. a rename). Deactivate any that no longer apply."""
     frame, cols = typed_original(dataset), copy.deepcopy(dataset.columns)
     for step in dataset.steps:

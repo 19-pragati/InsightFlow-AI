@@ -1,11 +1,12 @@
 # InsightFlow-AI
 An intelligent multi-domain business analytics and decision support platform that transforms raw business data into actionable insights, interactive dashboards and automated reports using Python, Streamlit and Supabase.
 
-> **Status: milestones 0 to 4 complete.** Working now: landing page, dataset upload (CSV/XLSX with
-> worksheet selection) and sample datasets, Prepare (profile, column types and meanings, data quality,
-> cleaning with previews), Explore, an automatic dashboard for any dataset, and the Analysis Builder.
-> Datasets live in the browser session until accounts arrive in milestone 5. Ask Your Data, Reports,
-> Sign in and Settings are marked *Not built yet*.
+> **Status: milestones 0 to 5 complete.** Working now: accounts (sign up, sign in, password reset and
+> change, sign out) with one private workspace per user, dataset upload (CSV/XLSX with worksheet selection)
+> saved to private storage, sample datasets, Prepare (profile, column types and meanings, data quality,
+> cleaning with previews), Explore, an automatic dashboard for any dataset, the Analysis Builder with
+> saved analyses, secure dataset deletion and Settings. Without Supabase secrets the app runs in local
+> mode (session only). Ask Your Data and Reports are marked *Not built yet*.
 
 ## Stack
 
@@ -62,8 +63,19 @@ GitHub Actions runs the full suite on every push and pull request (`.github/work
 
 ## Deploy (Streamlit Community Cloud)
 
-1. New app, repository `19-pragati/InsightFlow-AI`, branch `main`, main file `app.py`, Python 3.12.
-2. In **App settings > Secrets**, paste the `[supabase]` table from the example file with real values.
+1. share.streamlit.io > **Create app** > **Deploy a public app from GitHub**.
+2. Repository `19-pragati/InsightFlow-AI`, branch `main`, main file path `app.py`.
+3. **Advanced settings**: Python version **3.12**; in **Secrets** paste:
+   ```toml
+   [supabase]
+   url = "https://<project-ref>.supabase.co"
+   publishable_key = "<publishable key from Supabase > Project Settings > API Keys>"
+   ```
+4. **Deploy**. Secrets can also be added later under the app's **Settings > Secrets**; the app restarts.
+5. In Supabase: **Authentication > Sign In / Providers > Email**, turn off **Confirm email** for the demo
+   (turn it back on before production use).
+
+Database schema and policies are in `supabase/migrations/` and are already applied to the project.
 
 ## Security notes
 
@@ -71,4 +83,6 @@ GitHub Actions runs the full suite on every push and pull request (`.github/work
 - Only the publishable key is used by the app. Each browser session gets its own Supabase client.
 - **Email confirmation is temporarily disabled for the interview demo. It must be re-enabled in
   Supabase Auth settings before any production use.**
-- The database migration in `supabase/migrations/` has not been applied to the live project yet.
+- Migrations in `supabase/migrations/` are applied to the live project; isolation between users was tested
+  on the live database (18 checks, rolled back) and locally on every CI run.
+- Refreshing the browser tab starts a new Streamlit session, so you are signed out (no cookies are stored).

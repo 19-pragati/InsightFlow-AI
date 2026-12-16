@@ -58,10 +58,12 @@ st.logo(str(ROOT / "assets" / "logo.svg"), icon_image=str(ROOT / "assets" / "ico
 if config_error:
     st.error(f"Invalid [app] settings in secrets, defaults are used instead: {config_error}")
 
-pages = {
-    "": [
-        st.Page("pages/home.py", title="Home", icon=":material/home:", default=True),
-    ],
+from insightflow.ui import account  # noqa: E402  (needs session config above)
+
+home = st.Page("pages/home.py", title="Home", icon=":material/home:", default=True)
+sign_in = st.Page("pages/sign_in.py", title="Sign in", icon=":material/login:")
+settings_page = st.Page("pages/settings.py", title="Settings", icon=":material/settings:")
+app_pages = {
     "Data": [
         st.Page("pages/datasets.py", title="Datasets", icon=":material/folder_open:"),
         st.Page("pages/prepare.py", title="Prepare", icon=":material/tune:"),
@@ -75,11 +77,16 @@ pages = {
     "Share": [
         st.Page("pages/reports.py", title="Reports", icon=":material/description:"),
     ],
-    "Account": [
-        st.Page("pages/sign_in.py", title="Sign in", icon=":material/login:"),
-        st.Page("pages/settings.py", title="Settings", icon=":material/settings:"),
-    ],
 }
+
+if account.enabled() and not account.signed_in():
+    # Accounts are configured: data pages need a signed-in user (private workspace + RLS).
+    pages = {"": [home, sign_in]}
+elif account.enabled():
+    pages = {"": [home], **app_pages, "Account": [settings_page]}
+else:
+    # Local mode (no Supabase secrets): everything works for this browser session only.
+    pages = {"": [home], **app_pages, "Account": [sign_in, settings_page]}
 
 navigation = st.navigation(pages, position="sidebar")
 
@@ -87,7 +94,10 @@ active = workspace.active(st.session_state)
 if active is not None:
     frame, cols = workspace.working(active)
     sidebar_dataset(active.name, f"{len(frame):,} rows, {len(cols)} columns")
-else:
+elif not (account.enabled() and not account.signed_in()):
     sidebar_dataset(None, None)
+if account.signed_in():
+    with st.sidebar:
+        st.caption(f"Signed in as {account.user().email}")
 
 navigation.run()

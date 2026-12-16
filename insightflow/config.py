@@ -13,6 +13,7 @@ from typing import Any
 REFERENCE_MODES = ("latest_in_data", "today")
 DATE_FORMATS = ("DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD")
 SUPPORTED_FILE_TYPES = ("csv", "xlsx")
+CURRENCIES = ("INR", "USD", "EUR", "GBP", "AED", "SGD", "JPY")
 
 
 class ConfigError(ValueError):
