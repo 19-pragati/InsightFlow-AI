@@ -222,6 +222,24 @@ def _is_missing(value: Any) -> bool:
         return False
 
 
+_UPPER_TOKENS = {"id": "ID", "sku": "SKU", "gst": "GST", "uuid": "UUID", "url": "URL", "nps": "NPS", "kpi": "KPI"}
+
+
+def display_label(label: str) -> str:
+    """Readable label: 'order_amount' -> 'Order amount', 'customer_id' -> 'Customer ID'.
+
+    Headers that already contain spaces or capitals are kept as the file has them.
+    """
+    if " " in label.strip() or label != label.lower():
+        return label.strip()
+    words = [w for w in re.split(r"[_\-]+", label) if w]
+    if not words:
+        return label
+    words = [_UPPER_TOKENS.get(w, w) for w in words]
+    words[0] = words[0] if words[0].isupper() else words[0].capitalize()
+    return " ".join(words)
+
+
 def detect_columns(frame: pd.DataFrame, labels: dict[str, str] | None = None,
                    config: AppConfig | None = None, date_format: str | None = None) -> list[ColumnMeta]:
     """Detect every column and return ColumnMeta with detection details in ``profile``."""
@@ -231,7 +249,7 @@ def detect_columns(frame: pd.DataFrame, labels: dict[str, str] | None = None,
     for column in frame.columns:
         result = detect_type(frame[column], column, config, date_format)
         metas.append(ColumnMeta(
-            name=column, label=labels.get(column, column),
+            name=column, label=display_label(labels.get(column, column)),
             detected_type=result.detected_type, type_confidence=round(result.confidence, 3),
             profile={"detection": result.details},
         ))

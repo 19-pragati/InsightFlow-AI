@@ -177,6 +177,9 @@ class QueryResult:
     reference_date: date | None = None
     resolved_range: tuple[date, date] | None = None
     warnings: list[str] = field(default_factory=list)
+    dimensions: list[str] = field(default_factory=list)  # grouping columns in ``data`` (incl. "period")
+    measures: list[str] = field(default_factory=list)    # metric columns in ``data``, in spec order
+    measure_kinds: dict[str, str] = field(default_factory=dict)  # measure -> display kind (currency, count, ...)
 
 
 @dataclass
